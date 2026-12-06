@@ -1,2 +1,2 @@
 # tracktok
-Official implementation of "TrackTok: Object-Centric Video Tokenization with Semantically Persistent Tokens." NeurIPS 2026
+Official implementation of "TrackTok: Semantically Persistent Tokens for Latent Video Generation." NeurIPS 2026
