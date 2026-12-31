@@ -1,0 +1,5 @@
+defaults:
+  - lightningdit_xl
+
+# Prefix conditioning on encoded frames.
+name: dit_fp

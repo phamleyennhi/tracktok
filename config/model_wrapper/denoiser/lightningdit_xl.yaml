@@ -1,0 +1,27 @@
+name: dit
+depth: 28
+d_hid: 1152
+
+time_embedding:
+  name: sinusodial
+  scale: 1
+  shift: 0
+  max_period: 10000
+  d_emb: 256
+  act: silu
+
+class_embedding:
+  name: parameters
+  dropout_prob: 0.1
+
+block:
+  attention:
+    num_heads: 16
+    qk_norm: null
+  feed_forward:
+    name: swiglu
+  mlp_ratio: 2.667
+  norm_layer:
+    name: rms
+
+rel_pos_embedding: null
