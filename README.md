@@ -88,8 +88,10 @@ data/
 
 ## Checkpoints
 
-Model weights are distributed separately. Place the `.ckpt` files at the paths below, relative
-to the repository root. The repository includes the latent statistics (`.npz`). All three FVD
+[Download the TrackTok checkpoints from Hugging Face](https://huggingface.co/weedcaramels/TrackTok).
+
+Place the `.ckpt` files at the paths below, relative to the repository root.
+The repository includes the latent statistics (`.npz`). All three FVD
 benchmarks also require the [I3D detector](#installation).
 
 Released checkpoints contain model weights and the training step. To resume training with
