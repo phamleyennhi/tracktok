@@ -1,0 +1,56 @@
+name: vjepa2_kmeans_multi_query_pe_shared_identity
+
+bottleneck_norm: null
+bottleneck_dim: 16
+prior_model: null
+bottleneck_token_num: 1024
+variational: true
+
+vjepa_model_name: "vjepa2_vit_large"
+vjepa_freeze: true
+vjepa_patch_size: 16
+vjepa_temporal_patch_size: 2
+
+# Input/output settings
+input_size: 128
+vjepa_input_size: 256
+frame_num: 16
+in_channels: 3
+out_channels: 3
+
+# Decoder settings
+transformer_name: "transformer_encoder_parallel"
+encoder_name: null
+decoder_name: null
+latent_pe_scale_factor: 10000
+query_init_std: 0.02
+encoder_hidden_size: 512
+decoder_hidden_size: 512
+encoder_num_heads: 8
+decoder_num_heads: 8
+encoder_depth: 6
+decoder_depth: 6
+decoder_temporal_patch_size: 4
+decoder_patch_size: 8
+
+# Positional embeddings
+learned_encoder_patch_pe: false
+learned_decoder_latent_pe: false
+learned_decoder_patch_query_embed: false
+
+use_encoder_patch_token_type_embed: false
+use_decoder_latent_token_type_embed: false
+use_decoder_patch_query_token_type_embed: true
+
+kmeans_iters: 10
+concatenate_dim: null
+num_additional_channels: 0
+num_additional_tokens: 0
+
+# PE-specific settings
+pe_dim: 64
+pe_mode: framewise_bilinear
+
+# Multi-query settings
+queries_per_cluster: 4
+identity_dim: 32
