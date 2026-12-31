@@ -1,0 +1,48 @@
+# Channel-wise latent statistics (mean / std) of a tokenizer on UCF-101.
+#
+# The *_ucf101.npz files normalize the diffusion latent of the class-conditional
+# DiTs (experiment/denoiser/vae_16x128x128/*_lightningdit_xl.yaml, key
+# `model_wrapper.autoencoder.model.autoencoder.stats_path`). Encodes every UCF-101 training clip at the
+# tokenizer's input geometry (16 frames, 128x128 crop, no flip).
+#
+#   python -m src.scripts.compute_latent_statistics \
+#       autoencoder.experiment=autoencoder/vae_16x128x128/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32 \
+#       output_path=metadata/latent_statistics/ucf101/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32_ucf101.npz
+#
+# autoencoder.experiment takes the architecture from config/experiment/<experiment>.yaml and the
+# weights from checkpoints/autoencoder/ucf101_k600/<cfg>.ckpt. For your own training run, set
+# autoencoder.checkpoint=<run_dir>/checkpoints/last.ckpt instead (the architecture then comes
+# from <run_dir>/.hydra/config.yaml); passing both uses that checkpoint with the experiment config.
+# Add max_batches=100 for a quick test.
+
+defaults:
+  - /data_wrapper/dataset@dataset: video_dataset
+  - _self_
+
+modalities: [video]
+
+dataset:
+  num_frames: 16
+  crop_size: 128
+  rand_flip: "no"
+  datasets:
+    - ucf101-dataset
+
+data_loader:
+  persistent_workers: true
+  batch_size: 8
+  num_workers: 4
+
+# Maximum number of batches to process (-1 = the whole split).
+max_batches: -1
+progress_log_interval: 100
+shuffle_seed: 42
+
+output_path: null
+
+autoencoder:
+  experiment: null
+  checkpoint: null
+  # Last resort when neither an experiment nor a run config is available
+  # (config/model_wrapper/autoencoder/<name>.yaml).
+  name: null

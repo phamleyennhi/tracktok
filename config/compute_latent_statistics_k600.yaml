@@ -1,0 +1,45 @@
+# Channel-wise latent statistics (mean / std) of a tokenizer on Kinetics-600.
+#
+# The *_k600.npz files normalize the diffusion latent of the frame-prediction
+# DiTs (experiment/denoiser_fp/vae_16x128x128/*_lightningdit_xl_fp.yaml).
+#
+#   python -m src.scripts.compute_latent_statistics \
+#       --config-name compute_latent_statistics_k600 \
+#       autoencoder.experiment=autoencoder/vae_16x128x128/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32 \
+#       output_path=metadata/latent_statistics/kinetics_600/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32_k600.npz
+#
+# See compute_latent_statistics.yaml for autoencoder.experiment vs autoencoder.checkpoint.
+
+defaults:
+  - /data_wrapper/dataset@dataset: video_dataset
+  - _self_
+
+modalities: [video]
+
+# Match the frame-prediction / AE training pipeline (crop 128, 16 frames),
+# computed on the Kinetics-600 train split.
+dataset:
+  num_frames: 16
+  crop_size: 128
+  rand_flip: "no"
+  datasets:
+    - kinetics-dataset/k600
+
+data_loader:
+  persistent_workers: true
+  batch_size: 64
+  num_workers: 8
+
+# Channel-wise mean/std stabilize well before the full 426K-clip train split:
+# the released statistics use 1000 shuffled batches (~64K clips).
+# Set to -1 to use the entire split.
+max_batches: 1000
+progress_log_interval: 100
+shuffle_seed: 42
+
+output_path: null
+
+autoencoder:
+  experiment: null
+  checkpoint: null
+  name: null
