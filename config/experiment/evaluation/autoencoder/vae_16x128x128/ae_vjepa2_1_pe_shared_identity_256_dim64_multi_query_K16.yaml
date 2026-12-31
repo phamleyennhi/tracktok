@@ -1,0 +1,17 @@
+# @package _global_
+
+defaults:
+  - /experiment/evaluation/autoencoder/vae_16x128x128/ae
+
+checkpointing:
+  load: checkpoints/autoencoder/ucf101_k600/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16.ckpt
+
+hydra:
+  run:
+    dir: outputs/evaluation/autoencoder/vae_16x128x128/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16
+
+model_wrapper:
+  autoencoder:
+    bottleneck_token_num: 256
+    bottleneck_dim: 64
+    queries_per_cluster: 16

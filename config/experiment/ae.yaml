@@ -1,0 +1,42 @@
+# @package _global_
+
+defaults:
+  - /model_wrapper/optimizer: ae
+
+name: autoencoder
+
+data_wrapper:
+  data_loader:
+    # Avoid having to spin up new processes to print out visualizations.
+    train:
+      num_workers: 16
+      persistent_workers: true
+      pin_memory: true
+      prefetch_factor: 4
+      batch_size: 1
+      # seed: 1234
+    val:
+      num_workers: 16
+      persistent_workers: true
+      pin_memory: true
+      batch_size: 1
+      # seed: 2345
+    test:
+      num_workers: 16
+      persistent_workers: false
+      pin_memory: false
+      batch_size: 1
+      # seed: 3456
+
+trainer:
+  distributed_strategy:
+    # LTX 095 small enough for DDP
+    name: ddp
+    kwargs:
+      find_unused_parameters: false
+      # More efficient gradient handling
+      gradient_as_bucket_view: true
+      # assumes that your model employs the same set of used/unused parameters in every iteration
+      # keep false, as seems to be buggy with DDP and gradient accumulation:
+      # https://github.com/pytorch/pytorch/issues/143580
+      static_graph: false

@@ -1,0 +1,107 @@
+# @package _global_
+
+defaults:
+  - /experiment/ae
+  - /model_wrapper/autoencoder: vjepa2_kmeans_multi_query_pe_shared_identity
+  - /data_wrapper/dataset@data_wrapper.data.train.video_dataset.dataset: video_dataset
+  - /data_wrapper/dataset@data_wrapper.data.val.video_dataset.dataset: evaluation_video_dataset
+
+mode: val
+
+seed: 66667
+
+wandb:
+  activated: false
+
+trainer:
+  precision: 32-true
+  devices: 1
+
+checkpointing:
+  save: false
+
+modalities:
+  - video
+
+model_wrapper:
+  autoencoder:
+    frame_num: 16
+    input_size: 128
+    vjepa_input_size: 128
+    vjepa_model_name: vjepa2_1_vit_large_384
+    vjepa_freeze: true
+    encoder_hidden_size: 768
+    encoder_depth: 12
+    encoder_num_heads: 12
+    decoder_hidden_size: 768
+    decoder_depth: 12
+    decoder_num_heads: 12
+    kmeans_iters: 20
+    concatenate_dim: null
+    pe_dim: 64
+    pe_mode: framewise_bilinear
+    identity_dim: 32
+  discriminator:
+    input_spatial_size: 128
+    frame_num: 16
+    name: dinov2_gan
+    dino_model_name: dinov2_vits14
+    dino_freeze: true
+
+data_wrapper:
+  data:
+    train:
+      video_dataset:
+        dataset:
+          crop_size: 128
+          num_frames: 16
+          zero_centered_rgb: true
+    val:
+      video_dataset:
+        dataset:
+          crop_size: 128
+          num_frames: 16
+          eval_clip_sampling: seeded_random
+          eval_seed: 66667
+          index_cache_dir: outputs/.index_cache
+          zero_centered_rgb: true
+          datasets:
+            - ucf101-dataset
+
+  data_loader:
+    val:
+      batch_size: 4
+      num_workers: 4
+
+  # The original quantitative runs read UCF-101 train for both loaders.
+  validations:
+    reconstruction:
+      dataset_split: train
+      name: reconstruction
+      num_samples: null
+      num_log_samples: 0
+      dataset_indices: null
+      kmeans_deterministic: true
+      metrics:
+        mse:
+          name: mse
+        psnr:
+          name: psnr
+        ssim:
+          name: ssim
+        lpips:
+          name: lpips
+          net_type: vgg
+    reconstruction_train_fvd:
+      name: reconstruction
+      num_samples: null
+      num_log_samples: 0
+      dataset_indices: null
+      kmeans_deterministic: true
+      dataset_split: train
+      metrics:
+        fvd:
+          name: fvd
+          feature_dim: 400
+          i3d_path: metadata/checkpoints/i3d_torchscript.pt
+          input_range: "0_1"

@@ -1,0 +1,144 @@
+# @package _global_
+
+defaults:
+  - /experiment/ae
+  - /data_wrapper/dataset@data_wrapper.data.train.video_dataset.dataset: video_dataset
+  - /data_wrapper/dataset@data_wrapper.data.val.video_dataset.dataset: video_dataset
+  - /model_wrapper/autoencoder: vjepa2_kmeans_multi_query_pe_shared_identity
+
+modalities:
+  - video
+
+data_wrapper:
+  data:
+    train:
+      video_dataset:
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          datasets:
+            - ucf101-dataset
+            - kinetics-dataset/k600
+    val:
+      video_dataset:
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          datasets:
+            - ucf101-dataset
+            - kinetics-dataset/k600
+
+  data_loader:
+    train:
+      batch_size: 16
+      num_workers: 8
+      prefetch_factor: 4
+      persistent_workers: true
+
+  validations:
+    reconstruction:
+      name: reconstruction
+      num_samples: 100
+      metrics:
+        mse:
+          name: mse
+        psnr:
+          name: psnr
+        ssim:
+          name: ssim
+      visualizers:
+        video:
+          name: video
+          vis_error: true
+
+model_wrapper:
+  autoencoder:
+    frame_num: 16
+    input_size: 128
+    vjepa_input_size: 128
+    bottleneck_token_num: 1024
+    bottleneck_dim: 16
+    vjepa_model_name: vjepa2_1_vit_large_384
+    vjepa_freeze: true
+    encoder_hidden_size: 768
+    encoder_depth: 12
+    encoder_num_heads: 12
+    decoder_hidden_size: 768
+    decoder_depth: 12
+    decoder_num_heads: 12
+    kmeans_iters: 20
+    concatenate_dim: null
+    # PE settings
+    pe_dim: 64
+    pe_mode: framewise_bilinear
+    # Multi-query settings
+    queries_per_cluster: 256 # 4 clusters * 256 queries per cluster = 1024 tokens
+    identity_dim: 32
+  discriminator:
+    input_spatial_size: 128
+    frame_num: 16
+    name: dinov2_gan
+    dino_model_name: dinov2_vits14
+    dino_freeze: true
+  optimizer:
+    name: AdamW
+    lr: 1.e-4
+    scale_lr: false
+    kwargs:
+      betas: [0.90, 0.95]
+      weight_decay: 1.e-4
+    gradient_clip_val: 1
+    gradient_clip_algorithm: norm
+    scheduler:
+      name: OneCycleLR
+      interval: step
+      frequency: 1
+      kwargs:
+        max_lr: 1.e-4
+        total_steps: 100000
+        pct_start: 0.05
+        anneal_strategy: cos
+    discriminator:
+      name: AdamW
+      lr: 1.e-4
+      scale_lr: false
+      kwargs:
+        betas: [0.9, 0.95]
+        weight_decay: 1.e-4
+      gradient_clip_val: 1
+      gradient_clip_algorithm: norm
+
+  loss:
+    l1:
+      name: l1
+      weight: 1.0
+    kl:
+      name: kl
+      weight: 1e-5
+    lpips:
+      name: lpips
+      weight: 1.0
+      net: vgg
+      normalize: false
+      chunk_size: 8
+    gan:
+      name: gan
+      weight: 1.0
+      disc_loss: ns_smooth
+      disc_start: 30000
+      disc_factor: 1.0
+      disc_weight: 0.2
+      adaptive_weight: true
+      lecam_weight: 0.001
+      r1_gp_weight: 0.0
+      d_update_freq: 5
+      spectral_norm: false
+  train:
+    compile:
+      enabled: true
+      compile_vjepa: true
+      compile_discriminator: true
+
+trainer:
+  max_steps: 117500
+  precision: null
