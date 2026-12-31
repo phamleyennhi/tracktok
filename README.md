@@ -270,13 +270,14 @@ CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_frame_prediction.sh
 ### Generate the project page examples
 
 Run from the repository root on a CUDA GPU with bfloat16 support. The
-[example script](src/scripts/project_examples.py) samples the TrackTok columns of the
-[project page](https://phamleyennhi.github.io/tracktok/) directly from the released models.
+[example script](src/scripts/project_examples.py) uses the released models to generate videos
+in the [project page](https://phamleyennhi.github.io/tracktok/) layout.
 It uses the Triton version installed with the Linux CUDA build of PyTorch.
 
 ```bash
-python -m src.scripts.project_examples generation --tokens 128  # five UCF-101 examples
-python -m src.scripts.project_examples generation               # 128 and 32 tokens
+python -m src.scripts.project_examples generation --tokens 256  # five UCF-101 examples with K16
+python -m src.scripts.project_examples generation --tokens 128  # five UCF-101 examples with K32
+python -m src.scripts.project_examples generation               # 256, 128 and 32 tokens
 python -m src.scripts.project_examples frame_prediction         # two main examples and the gallery
 ```
 
@@ -285,12 +286,13 @@ the following grids are saved under `outputs/project_examples/`. Use `--output D
 
 | Grid | Samples |
 |---|---|
-| `ucf101_generation.mp4` | Fig. 5 at 128 and 32 tokens. With `--tokens 128` the file is `ucf101_generation_128.mp4`. |
-| `k600_frame_prediction.mp4` | Fig. 6 at 128 tokens, with the five conditioning frames on the left |
-| `fp_gallery.mp4` | Fig. E10 at 128 tokens, with the inputs above the predictions |
+| `ucf101_generation.mp4` | Five UCF-101 actions from Fig. 5 at 256, 128 and 32 tokens |
+| `ucf101_generation_<N>.mp4` | One column for `--tokens N`. For example, `--tokens 256` saves `ucf101_generation_256.mp4`. |
+| `k600_frame_prediction.mp4` | Two examples from Fig. 6 at 128 tokens, with the five conditioning frames on the left |
+| `fp_gallery.mp4` | Ten examples from Fig. E10 at 128 tokens, with the inputs above the predictions |
 
-Class generation uses the original class IDs and per-example noise seeds and needs no UCF-101
-videos. Frame prediction reads 13 files from `data/kinetics-dataset/k600/val/` (override with
+Class generation uses fixed class IDs and noise seeds and requires no UCF-101 videos.
+Frame prediction reads 12 files from `data/kinetics-dataset/k600/val/` (override with
 `--k600-dir DIR`). The script preserves the selected clips from the seed-42 list, the original
 batch positions, and sampling seed 0. The figure runs used guidance scale 3.0 from t = 0.9.
 
