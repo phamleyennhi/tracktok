@@ -1,0 +1,42 @@
+hydra:
+  run:
+    dir: "" # override!
+
+wandb:
+  project: tracktok
+  entity: null # set to your W&B entity, or keep wandb.activated=false
+  mode: online
+  activated: true
+
+mode: train
+
+checkpointing:
+  load: null
+  init_from: null # warm start weights from another run; ignored once this run has its own ckpt
+  resume: false
+  save: true
+  every_n_train_steps: 2500
+  every_n_train_steps_persistently: 5_000
+  save_top_k: null
+
+seed: null
+
+trainer:
+  max_epochs: -1
+  max_steps: -1
+  val_check_interval: 1000
+  limit_val_batches: null
+  log_every_n_steps: 100
+  task_steps: null
+  accumulate_grad_batches: 1
+  precision: bf16-mixed
+  num_nodes: 1
+  devices: auto
+  validate: true # turn on/off evaluation
+  profile: false
+  detect_anomaly: false
+  model_summary_max_depth: 1
+
+torch:
+  float32_matmul_precision: high # (null --> default) highest / high / medium
+  cudnn_benchmark: false
