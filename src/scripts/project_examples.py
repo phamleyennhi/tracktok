@@ -23,11 +23,11 @@ from src.sampler import get_sampler
 from src.type_extensions import VideoPreprocessingFPS
 
 
-# Fig. 5. Each column used different UCF training video indices as noise seeds.
-# Keep the indices explicit so the examples don't depend on CSV order or a loader.
+# Per-action noise seeds in the row order of Fig. 5.
+# Keep the seeds explicit so the examples don't depend on CSV order or a loader.
 CLASSES = (("WritingOnBoard", 99), ("Typing", 94), ("Surfing", 87), ("PushUps", 71), ("PullUps", 69))
 CLASS_SEEDS = {
-    256: (9358, 8914, 8276, 6817, 6667),
+    256: (9372, 8976, 8281, 6815, 6683),
     128: (9438, 8929, 8317, 6847, 6672),
     32: (9408, 8949, 8296, 6819, 6634),
 }
@@ -73,8 +73,8 @@ def _h100_noise(output, seed: tl.constexpr, offset):
 
 def load_model(tokens, fp=False):
     group = "denoiser_fp" if fp else "denoiser"
-    dim = 64 if tokens == 256 else 128
-    name = f"ae_vjepa2_1_pe_shared_identity_{tokens}_dim{dim}_multi_query_K32_lightningdit_xl"
+    dim, k = (64, 16) if tokens == 256 else (128, 32)
+    name = f"ae_vjepa2_1_pe_shared_identity_{tokens}_dim{dim}_multi_query_K{k}_lightningdit_xl"
     experiment = f"evaluation/{group}/vae_16x128x128/{name}" + ("_fp" if fp else "")
     cfg = load_typed_config(compose_experiment(experiment), RunnerCfg)
     torch.manual_seed(FP_SEED if fp else cfg.seed)

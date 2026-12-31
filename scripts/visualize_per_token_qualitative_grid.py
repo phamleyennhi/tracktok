@@ -24,7 +24,7 @@ DEFAULT_ROOTS = [
     "vae_16x128x128/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32/"
     "val/video_dataset/per_token_visualization/per_token_vis",
     "outputs/token_vis/per_token_visualization/"
-    "vae_16x128x128/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K32/"
+    "vae_16x128x128/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16/"
     "val/video_dataset/per_token_visualization/per_token_vis",
 ]
 

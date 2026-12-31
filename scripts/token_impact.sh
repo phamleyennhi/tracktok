@@ -24,7 +24,7 @@ for n in $BUDGETS; do
     case $n in
         32)  cfg=ae_vjepa2_1_pe_shared_identity_32_dim128_multi_query_K32;  dim=128; q=1 ;;
         128) cfg=ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32; dim=128; q=4 ;;
-        256) cfg=ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K32;  dim=64;  q=8 ;;
+        256) cfg=ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16;  dim=64;  q=16 ;;
         *) echo "unknown budget $n (use 32, 128 or 256)"; exit 1 ;;
     esac
     ./test.sh token_vis/per_token_visualization \

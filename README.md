@@ -237,7 +237,6 @@ Omit `CONFIGS` to run the default sweep. Reconstruction and generation cover 32,
 256 (K16), 512 and 1024 tokens.
 Frame prediction covers 32 and 128 tokens from Fig. 3
 plus the 256-token K16 model. Use a quoted, space-separated list to select multiple models.
-For the additional 256-token K32 ablation, use `CONFIGS=256_dim64_multi_query_K32`.
 
 ### Reconstruction on UCF-101
 
@@ -277,7 +276,7 @@ It uses the Triton version installed with the Linux CUDA build of PyTorch.
 
 ```bash
 python -m src.scripts.project_examples generation --tokens 128  # five UCF-101 examples
-python -m src.scripts.project_examples generation               # all three TrackTok columns
+python -m src.scripts.project_examples generation               # 128 and 32 tokens
 python -m src.scripts.project_examples frame_prediction         # two main examples and the gallery
 ```
 
@@ -286,7 +285,7 @@ the following grids are saved under `outputs/project_examples/`. Use `--output D
 
 | Grid | Samples |
 |---|---|
-| `ucf101_generation.mp4` | Fig. 5 at 256 (K32), 128 and 32 tokens. With `--tokens 128` the file is `ucf101_generation_128.mp4`. |
+| `ucf101_generation.mp4` | Fig. 5 at 128 and 32 tokens. With `--tokens 128` the file is `ucf101_generation_128.mp4`. |
 | `k600_frame_prediction.mp4` | Fig. 6 at 128 tokens, with the five conditioning frames on the left |
 | `fp_gallery.mp4` | Fig. E10 at 128 tokens, with the inputs above the predictions |
 
