@@ -87,39 +87,66 @@ data/
 
 ## Checkpoints
 
-Model weights are distributed separately from the code. Place them in the folders below,
-relative to the repository root. The experiment configs use these paths directly.
-For a row in the table, substitute its identifier for `<id>` in
-`T = ae_vjepa2_1_pe_shared_identity_<id>`.
+Model weights are distributed separately. Place the `.ckpt` files at the paths below, relative
+to the repository root. The repository includes the latent statistics (`.npz`). All three FVD
+benchmarks also require the [I3D detector](#installation).
 
-| Tokens | Identifier for `CONFIGS` | Clusters × queries | Latent width | Tasks |
-|---|---|---|---|---|
-| 32 | `32_dim128_multi_query_K32` | 32 × 1 | 128 | Reconstruction, generation, frame prediction |
-| 64 | `64_dim128_multi_query_K32` | 32 × 2 | 128 | Reconstruction, generation |
-| 128 | `128_dim128_multi_query_K32` | 32 × 4 | 128 | Reconstruction, generation, frame prediction |
-| 256 | `256_dim64_multi_query_K16` | 16 × 16 | 64 | Reconstruction, generation, additional frame predictor |
-| 512 | `512_dim32_multi_query_K8` | 8 × 64 | 32 | Reconstruction, generation |
-| 1024 | `1024_dim16_multi_query_K4` | 4 × 256 | 16 | Reconstruction, generation |
-| 256 (ablation) | `256_dim64_multi_query_K32` | 32 × 8 | 64 | Reconstruction, generation |
+Released checkpoints contain model weights and the training step. To resume training with
+optimizer state, use your training run's `checkpoints/last.ckpt`.
+
+### Reconstruction
+
+We trained the TrackTok tokenizers jointly on the **UCF-101** and **Kinetics-600** training
+splits using 16-frame clips at 128×128. For reconstruction, place the tokenizer at
+`checkpoints/autoencoder/ucf101_k600/<cfg>.ckpt`.
+
+For all three tasks, form `<cfg>` by appending the `CONFIGS` identifier to
+`ae_vjepa2_1_pe_shared_identity_`. For example, the 128-token model uses
+`ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32`.
+
+| Tokens | Identifier for `CONFIGS` | Clusters × queries | Latent width |
+|---|---|---|---|
+| 32 | `32_dim128_multi_query_K32` | 32 × 1 | 128 |
+| 64 | `64_dim128_multi_query_K32` | 32 × 2 | 128 |
+| 128 | `128_dim128_multi_query_K32` | 32 × 4 | 128 |
+| 256 | `256_dim64_multi_query_K16` | 16 × 16 | 64 |
+| 512 | `512_dim32_multi_query_K8` | 8 × 64 | 32 |
+| 1024 | `1024_dim16_multi_query_K4` | 4 × 256 | 16 |
+
+Lightning counts both generator and discriminator steps during tokenizer training. The target
+of 117,500 total steps corresponds to 100,000 generator updates. The released 128-token
+tokenizer is from step 117,000.
+
+For [object discovery and tracking](#object-discovery-and-tracking-on-youtube-vis), we trained
+a separate 28-token tokenizer on **YouTube-VIS 2021**. Its checkpoint goes at
+`checkpoints/autoencoder/ytvis2021/ae_vjepa2_1_28_dim64_K28.ckpt`.
+
+### Class-conditional generation
+
+We trained LightningDiT-XL on the **UCF-101** training split, conditioning on the action class.
+Each of the six models in the [tokenizer table](#reconstruction) has a matching DiT.
+Use the same `<cfg>` for all three files.
 
 | File | Path |
 |---|---|
-| Video tokenizer | `checkpoints/autoencoder/ucf101_k600/T.ckpt` |
-| Class-conditional DiT | `checkpoints/denoiser/T_lightningdit_xl.ckpt` |
-| Frame-prediction DiT | `checkpoints/denoiser_fp/T_lightningdit_xl_fp.ckpt` |
-| UCF-101 statistics | `metadata/latent_statistics/ucf101/T_ucf101.npz` |
-| Kinetics-600 statistics | `metadata/latent_statistics/kinetics_600/T_k600.npz` |
-| YouTube-VIS tokenizer | `checkpoints/autoencoder/ytvis2021/ae_vjepa2_1_28_dim64_K28.ckpt` |
+| Video tokenizer | `checkpoints/autoencoder/ucf101_k600/<cfg>.ckpt` |
+| Class-conditional DiT | `checkpoints/denoiser/<cfg>_lightningdit_xl.ckpt` |
+| UCF-101 latent statistics | `metadata/latent_statistics/ucf101/<cfg>_ucf101.npz` |
 
-Reconstruction requires the tokenizer and the I3D detector from [Installation](#installation).
-Generation also requires the corresponding DiT and the matching dataset's latent statistics.
-The statistics are stored in the repository. We recomputed the 64-token statistics on
-all 9,537 UCF-101 training videos using the released tokenizer and seed 42.
+We recomputed the 64-token statistics on all 9,537 UCF-101 training videos using the released
+tokenizer and seed 42.
 
-The release checkpoints contain model weights and step information. To resume training with
-optimizer state, use a training run's `checkpoints/last.ckpt`. For tokenizer training, Lightning
-counts both generator and discriminator steps. The target of 117,500 total steps corresponds
-to 100,000 generator updates. The released 128-token tokenizer is from step 117,000.
+### Frame prediction
+
+We trained LightningDiT-XL on the **Kinetics-600** training split, conditioning on the first
+five frames of each clip. The available [tokenizers](#reconstruction) for this task are
+32 tokens (K32), 128 tokens (K32) and 256 tokens (K16). Use the same `<cfg>` for all three files.
+
+| File | Path |
+|---|---|
+| Video tokenizer | `checkpoints/autoencoder/ucf101_k600/<cfg>.ckpt` |
+| Frame-prediction DiT | `checkpoints/denoiser_fp/<cfg>_lightningdit_xl_fp.ckpt` |
+| Kinetics-600 latent statistics | `metadata/latent_statistics/kinetics_600/<cfg>_k600.npz` |
 
 ## Running experiments
 
@@ -151,7 +178,7 @@ Training runs go to `outputs/<experiment>/<run_id>`. Reusing an ID resumes from
 the `tracktok` project. Append `wandb.activated=false` to disable it.
 
 **1. Train a tokenizer** on UCF-101 and Kinetics-600 using 16-frame 128×128 clips.
-Use the identifier from the [checkpoint table](#checkpoints). The 32-token recipe uses
+Use the identifier from the [tokenizer table](#reconstruction). The 32-token recipe uses
 3 GPUs × 21 clips (global batch 63). The 64-, 128- and 256-token configs use 2 × 32.
 The 512- and 1024-token configs use 4 × 16.
 
@@ -202,14 +229,8 @@ as in step 3 with `${CFG}_k600.npz`.
 
 ### Released checkpoints
 
-To evaluate a single model, use one identifier from the [checkpoint table](#checkpoints).
-These commands evaluate the 128-token model.
-
-```bash
-CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_reconstruction.sh
-CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_generation.sh
-CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_frame_prediction.sh
-```
+To evaluate a single model, use one identifier from the [tokenizer table](#reconstruction).
+The examples below use the 128-token model.
 
 Omit `CONFIGS` to run the default sweep. Reconstruction and generation cover 32, 64, 128,
 256 (K16), 512 and 1024 tokens.
@@ -219,33 +240,19 @@ For the additional 256-token K32 ablation, use `CONFIGS=256_dim64_multi_query_K3
 
 ### Reconstruction on UCF-101
 
-The original quantitative run configs used the training split for both loaders. The separate
-token impact visualization used validation clips. [Appendix A.1](https://arxiv.org/html/2610.33857v4)
-describes reconstruction on validation. Choose the protocol explicitly when comparing numbers.
-
-| `SPLIT` | rFVD | PSNR, SSIM, LPIPS and MSE | Directory under `outputs/evaluation/` |
-|---|---|---|---|
-| `train` (default, saved runs) | train | train | `autoencoder/` |
-| `val` (Appendix A.1) | val | val | `autoencoder_val/` |
-| `mixed` | train | val | `autoencoder_mixed/` |
+This command computes rFVD on training clips and PSNR, SSIM, LPIPS and MSE on validation clips,
+then saves the results to `outputs/evaluation/autoencoder_mixed/vae_16x128x128/<cfg>/val/<timestamp>.json`.
 
 ```bash
-SPLIT=val CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_reconstruction.sh
 SPLIT=mixed CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_reconstruction.sh
 ```
 
-The evaluation draws one seeded 16-frame clip per video (9,537 train or 3,783 validation
-with the complete lists). The clip seed is 66667, including for 1024 tokens. The 256-token
-K32 ablation uses 123. Results are saved under `vae_16x128x128/<tokenizer>/val/<timestamp>.json`.
-The `val` folder names the Lightning stage. The split for each loader is recorded in
-`.hydra/config.yaml`. Run `bash scripts/token_impact.sh` separately for token visualization.
-
-PSNR defaults to the mean of per-clip PSNRs. Some earlier runs pooled MSE within a batch
-before converting to PSNR. To use that aggregation, append
-`+data_wrapper.validations.reconstruction.metrics.psnr.per_sample=false` and match the original
-batch size with `data_wrapper.data_loader.val.batch_size=32`. This can require additional GPU memory.
-
 ### Generation and frame prediction
+
+```bash
+CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_generation.sh
+CONFIGS=128_dim128_multi_query_K32 bash scripts/eval_frame_prediction.sh
+```
 
 - **UCF-101 gFVD** uses 10,000 generated clips and 10,000 non-overlapping 16-frame training
   chunks at 128×128, 50 Euler steps and guidance scale 3.0 starting at t = 1.0.
