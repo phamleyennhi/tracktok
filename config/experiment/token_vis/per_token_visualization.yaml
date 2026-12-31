@@ -1,0 +1,123 @@
+# @package _global_
+# Token impact visualization, per sample (paper Sec. 4.1, Fig. 9).
+#
+# Each selected clip is encoded once and re-decoded with one token zeroed at a time.
+# Every pixel is assigned to the token whose removal increases its L2 reconstruction
+# error the most, and that token impact mask is coloured by projecting each token's
+# latent onto the top-3 principal components of the clip's latent set
+# (`latent_pca_*` outputs; the `vjepa_kmeans_pca_*` outputs colour by V-JEPA clusters).
+#
+# Usage (128-token TrackTok, 100 UCF-101 val clips, one per sampled action class):
+#   python -m src.main +experiment=token_vis/per_token_visualization   (or ./test.sh token_vis/per_token_visualization)
+# Other token budgets: point the model block + checkpoint at another tokenizer, e.g.
+#   model_wrapper.autoencoder.bottleneck_token_num=32 model_wrapper.autoencoder.queries_per_cluster=1 \
+#   checkpointing.load=checkpoints/autoencoder/ucf101_k600/ae_vjepa2_1_pe_shared_identity_32_dim128_multi_query_K32.ckpt
+# Kinetics-600 val clips instead of UCF-101:
+#   data_wrapper.data.val.video_dataset.dataset.datasets='[kinetics-dataset/k600]'
+#
+# Output: <hydra.run.dir>/val/video_dataset/per_token_visualization/per_token_vis/<clip>/
+#   original_frames/, reconstruction_frames/, latent_pca_frames/, latent_pca_overlay_frames/, *.mp4
+
+defaults:
+  - /experiment/ae
+  - /model_wrapper/autoencoder: vjepa2_kmeans_multi_query_pe_shared_identity
+  - /data_wrapper/dataset@data_wrapper.data.train.video_dataset.dataset: video_dataset
+  - /data_wrapper/dataset@data_wrapper.data.val.video_dataset.dataset: evaluation_video_dataset
+
+mode: val
+
+trainer:
+  devices: 1
+
+hydra:
+  run:
+    dir: outputs/token_vis/per_token_visualization/vae_16x128x128/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32
+
+wandb:
+  activated: false
+
+checkpointing:
+  load: checkpoints/autoencoder/ucf101_k600/ae_vjepa2_1_pe_shared_identity_128_dim128_multi_query_K32.ckpt
+  resume: false
+  save: false
+
+modalities:
+  - video
+
+model_wrapper:
+  autoencoder:
+    frame_num: 16
+    input_size: 128
+    vjepa_input_size: 128
+    bottleneck_token_num: 128
+    bottleneck_dim: 128
+    vjepa_model_name: vjepa2_1_vit_large_384
+    vjepa_freeze: true
+    encoder_hidden_size: 768
+    encoder_depth: 12
+    encoder_num_heads: 12
+    decoder_hidden_size: 768
+    decoder_depth: 12
+    decoder_num_heads: 12
+    kmeans_iters: 20
+    concatenate_dim: null
+    pe_dim: 64
+    pe_mode: framewise_bilinear
+    queries_per_cluster: 4 # 32 clusters x 4 queries = 128 tokens
+    identity_dim: 32
+  discriminator:
+    input_spatial_size: 128
+    frame_num: 16
+    name: dinov2_gan
+    dino_model_name: dinov2_vits14
+    dino_freeze: true
+
+data_wrapper:
+  data:
+    train:
+      video_dataset:
+        dataset:
+          crop_size: 128
+          num_frames: 16
+          zero_centered_rgb: true
+    val:
+      video_dataset:
+        dataset:
+          crop_size: 128
+          num_frames: 16
+          # One 16-frame window per video, chosen by a per-video hash of eval_seed.
+          # 123 reproduces the clips/frames shown in the paper figures.
+          eval_clip_sampling: seeded_random
+          eval_seed: 123
+          index_cache_dir: outputs/.index_cache
+          zero_centered_rgb: true
+          datasets:
+            - ucf101-dataset
+
+  data_loader:
+    val:
+      batch_size: 1
+      num_workers: 4
+
+  validations:
+    per_token_visualization:
+      name: per_token_visualization
+      num_samples: 100
+      seed: 42 # fixed seed -> same (uncurated) clips across runs and tokenizers
+      decode_chunk_size: 8
+      grid_cols: 8
+      video_format: mp4
+      video_fps: 8.0
+      save_per_frame_pngs: true
+      save_ownership_grid: true
+      save_combined_map: true
+      save_comparison: true
+      comparison_visualization: both
+      kmeans_iters: 20
+      save_grouped_query_comparison: true
+      grouped_query_size: 8
+      add_comparison_titles: true
+      comparison_title_height: 16
+      overlay_alpha: 0.75
+      exclude_last_n_tokens: 0
+      color_mode: vjepa_kmeans_pca
