@@ -3,6 +3,7 @@
 Official implementation of **"TrackTok: Semantically Persistent Tokens for Latent Video Generation"** (NeurIPS 2026).
 
 Nhi Pham\*, Christopher Wewer\*, Bernt Schiele, Jonas Fischer†, Jan Eric Lenssen†
+
 Max Planck Institute for Informatics, Saarland Informatics Campus
 
 [[Paper]](https://arxiv.org/abs/2610.33857) [[Project page]](https://phamleyennhi.github.io/tracktok)
