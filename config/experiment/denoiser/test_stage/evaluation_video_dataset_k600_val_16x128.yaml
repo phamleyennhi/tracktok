@@ -1,0 +1,16 @@
+split: val
+
+dataset:
+  name: evaluation_video_dataset
+  num_frames: 16
+  crop_size: 128
+  # all_chunks = every non-overlapping 16-frame chunk of each video (LARP's
+  # use_all_frames=True). The frame-prediction (gFVD) test then draws a fixed
+  # 50,000-clip subset (num_samples: 50000) to match LARP's predict_frames
+  # protocol on Kinetics-600. eval_seed is unused in all_chunks mode (the 50k
+  # subset seed lives in EvaluationCfg.seed, set in the fp test config).
+  eval_clip_sampling: all_chunks
+  eval_seed: 66667
+  index_cache_dir: outputs/.index_cache
+  datasets:
+    - kinetics-dataset/k600

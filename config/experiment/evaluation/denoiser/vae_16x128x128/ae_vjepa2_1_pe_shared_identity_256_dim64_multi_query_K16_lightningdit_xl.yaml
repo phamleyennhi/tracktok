@@ -1,0 +1,106 @@
+# @package _global_
+
+defaults:
+  # gFVD over the shared 10,000-clip protocol: a fixed subset of all
+  # non-overlapping 16-frame chunks of the UCF-101 train split,
+  # matching LARP's sample.py and every other denoiser row in this table.
+  # These two must stay paired.
+  - /test: generation_no_ema
+  - /experiment/denoiser
+  - /data_wrapper/dataset@data_wrapper.data.train.video_dataset.dataset: video_dataset
+  - /data_wrapper/dataset@data_wrapper.data.val.video_dataset.dataset: video_dataset
+  - /experiment/denoiser/test_stage@data_wrapper.data.test.video_dataset: evaluation_video_dataset_seeded_train_ucf101_16x128
+  - /model_wrapper/autoencoder@model_wrapper.autoencoder.model.autoencoder: vjepa2_kmeans_multi_query_pe_shared_identity
+  - /model_wrapper/denoiser: lightningdit_xl
+
+mode: test
+seed: 66667
+
+trainer:
+  devices: 1
+
+hydra:
+  run:
+    dir: outputs/evaluation/denoiser/vae_16x128x128/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16
+
+wandb:
+  activated: false
+
+checkpointing:
+  save: false
+  load: checkpoints/denoiser/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16_lightningdit_xl.ckpt
+
+modalities:
+  - video
+
+data_wrapper:
+  data_loader:
+    test:
+      num_workers: 4
+      persistent_workers: true
+      batch_size: 8
+
+  data:
+    train:
+      video_dataset:
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          rand_flip: "no"
+          datasets:
+            - ucf101-dataset
+    val:
+      video_dataset:
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          rand_flip: "no"
+          datasets:
+            - ucf101-dataset
+
+model_wrapper:
+  train:
+    conditioning_drop_prob: 0.1
+
+  time_sampler:
+    scalar_time_sampler:
+      mean: 2.0
+
+  denoiser:
+    rel_pos_embedding: null
+
+  autoencoder:
+    checkpoint_path: checkpoints/autoencoder/ucf101_k600/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16.ckpt
+    model:
+      autoencoder:
+        stats_path: metadata/latent_statistics/ucf101/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16_ucf101.npz
+        frame_num: 16
+        input_size: 128
+        vjepa_input_size: 128
+        bottleneck_token_num: 256
+        bottleneck_dim: 64
+        vjepa_model_name: vjepa2_1_vit_large_384
+        vjepa_freeze: true
+        encoder_hidden_size: 768
+        encoder_depth: 12
+        encoder_num_heads: 12
+        decoder_hidden_size: 768
+        decoder_depth: 12
+        decoder_num_heads: 12
+        kmeans_iters: 20
+        concatenate_dim: null
+        pe_dim: 64
+        pe_mode: framewise_bilinear
+        queries_per_cluster: 16
+        identity_dim: 32
+      discriminator:
+        input_spatial_size: 128
+        frame_num: 16
+        name: dinov2_gan
+        dino_model_name: dinov2_vits14
+        dino_freeze: true
+
+  num_tokens: 256
+  num_classes: 101
+  kmeans_deterministic: false
+  ema: false

@@ -1,0 +1,16 @@
+split: train
+
+dataset:
+  name: evaluation_video_dataset
+  num_frames: 16
+  crop_size: 128
+  # all_chunks = every non-overlapping 16-frame chunk of each video (LARP's
+  # use_all_frames=True). This builds a pool of ~76k chunks; the generation
+  # (gFVD) test then draws a fixed 10,000-clip subset (num_samples: 10000) to
+  # match LARP's sample.py protocol. The sampler's subset seed is set in
+  # config/test/generation_no_ema.yaml. eval_seed is unused in all_chunks mode.
+  eval_clip_sampling: all_chunks
+  eval_seed: 66667
+  index_cache_dir: outputs/.index_cache
+  datasets:
+    - ucf101-dataset

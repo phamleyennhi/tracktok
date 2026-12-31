@@ -1,0 +1,53 @@
+# @package data_wrapper.tests
+# Frame-prediction generation FVD (gFVD) evaluation WITHOUT EMA (for models
+# trained with ema: false). Replicates LARP's Kinetics-600 frame-prediction
+# protocol (LARP/sample.py:predict_frames):
+#   * condition on the first `num_cond_frames` frames (encoded, last frame
+#     repeated to fill the 16-frame clip), generate the full 16-frame clip;
+#   * 50,000 samples drawn from all non-overlapping 16-frame chunks of the
+#     K600 val split (real-clip dataset must use eval_clip_sampling: all_chunks,
+#     see test_stage/evaluation_video_dataset_k600_val_16x128);
+#   * FVD computed at 64x64 (fvd.resize_to below), the standard K600-FP size;
+#   * generated full clip compared against the ground-truth 16-frame clip.
+# The 50,000-clip subset is drawn deterministically (seed below).
+#
+# Guidance: frame prediction is sampled WITHOUT classifier-free guidance (paper Tab. A3,
+# same as LARP's cfg_scale=1.0). The FP denoiser is still trained with a learned null
+# condition (conditioning_drop_prob 0.1); raise `scale` (e.g. 3.0 with t_start 0.9)
+# to experiment with condition guidance.
+
+sampling:
+  name: fp_sampling
+  num_samples: 50000
+  dataset_indices: null
+  dataset_split: val
+  # Historical runs advanced the global seed 66667 once before the first subset.
+  seed: 66668
+  t_start: 1.0
+  visualize_x: false
+  visualize_zt: false
+  save_samples: false
+  video_format: mp4
+  num_log_samples: 10
+  metrics:
+    fvd:
+      name: fvd
+      feature_dim: 400
+      i3d_path: metadata/checkpoints/i3d_torchscript.pt
+      input_range: "0_1"
+      resize_to: 64  # LARP frame-prediction FVD resolution
+  visualizers:
+    video:
+      name: video
+  samplers:
+    fixed_50:
+      name: fixed
+      num_steps: 50
+      alpha: 0
+      temperature: 1
+      use_ema: false
+      # Acts as the condition CFG schedule for frame prediction (1.0 = no guidance).
+      label_cfg_scheduler:
+        name: constant
+        scale: 1.0
+        t_start: 1.0
