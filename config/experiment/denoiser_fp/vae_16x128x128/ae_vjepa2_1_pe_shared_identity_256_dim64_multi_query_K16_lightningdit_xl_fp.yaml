@@ -1,0 +1,161 @@
+# @package _global_
+#
+# LightningDiT-XL frame-prediction denoiser for the V-JEPA2 shared-identity
+# multi-query autoencoder (256 tokens, 64-dim latent, K16).
+#
+# Frame prediction (LARP setup): condition on the first `num_cond_frames` frames
+# (encoded, last frame repeated to fill the clip) and generate the full 16-frame
+# clip. Conditioning is in-context: the encoded condition tokens are prepended to
+# the noisy target tokens inside the DiT (see DiTFramePredictionDenoiser), and
+# classifier-free guidance drops the condition to a learned null.
+#
+# Dataset: Kinetics-600 (LARP runs frame prediction on K600, class-conditional
+# generation on UCF-101). Latent statistics must be computed for K600 with this
+# AE beforehand: see config/compute_latent_statistics_k600.yaml.
+#
+# Mirrors the class-conditional K16 config
+# (experiment/denoiser/vae_16x128x128/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16_lightningdit_xl.yaml)
+# but swaps: dataset -> kinetics-600, denoiser -> lightningdit_xl_fp,
+# validation -> fp_sampling, num_classes -> null, and enables frame_prediction.
+
+defaults:
+  - /experiment/denoiser
+  - /data_wrapper/dataset@data_wrapper.data.train.video_dataset.dataset: video_dataset
+  - /data_wrapper/dataset@data_wrapper.data.val.video_dataset.dataset: video_dataset
+  - /data_wrapper/dataset@data_wrapper.data.test.video_dataset.dataset: video_dataset
+  - /model_wrapper/autoencoder@model_wrapper.autoencoder.model.autoencoder: vjepa2_kmeans_multi_query_pe_shared_identity
+  - /model_wrapper/denoiser: lightningdit_xl_fp
+
+modalities:
+  - video
+
+trainer:
+  max_steps: 100000 # paper: 100k steps at global batch 512 (e.g. 4 GPUs x batch_size 128)
+  val_check_interval: 5000
+
+data_wrapper:
+  validations:
+    sampling:
+      name: fp_sampling
+      num_samples: 256
+      t_start: 1.0
+      visualize_x: false
+      visualize_zt: false
+      metrics:
+        fvd:
+          name: fvd
+          feature_dim: 400
+          i3d_path: metadata/checkpoints/i3d_torchscript.pt
+          input_range: "0_1"
+          # LARP frame-prediction FVD is computed at 64x64 (predict_frames
+          # resizes the decoded 128x128 clips before I3D).
+          resize_to: 64
+      visualizers:
+        video:
+          name: video
+      samplers:
+        fixed_50:
+          name: fixed
+          num_steps: 50
+          alpha: 0
+          temperature: 1
+          use_ema: false
+          label_cfg_scheduler:
+            name: constant
+            scale: 1.0
+
+  data_loader:
+    train:
+      num_workers: 8
+      persistent_workers: true
+      batch_size: 128
+    val:
+      num_workers: 8
+      persistent_workers: true
+      batch_size: 128
+
+  data:
+    train:
+      video_dataset:
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          rand_flip: "no"
+          datasets:
+            - kinetics-dataset/k600
+    val:
+      video_dataset:
+        split: val
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          rand_flip: "no"
+          datasets:
+            - kinetics-dataset/k600
+    test:
+      video_dataset:
+        split: val
+        dataset:
+          num_frames: 16
+          crop_size: 128
+          rand_flip: "no"
+          datasets:
+            - kinetics-dataset/k600
+
+model_wrapper:
+  optimizer:
+    lr: 1.e-4
+    kwargs:
+      betas: [0.9, 0.95]
+      weight_decay: 0
+
+  train:
+    conditioning_drop_prob: 0.1
+
+  time_sampler:
+    scalar_time_sampler:
+      mean: 2.0
+
+  denoiser:
+    rel_pos_embedding: null
+
+  autoencoder:
+    checkpoint_path: checkpoints/autoencoder/ucf101_k600/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16.ckpt
+    model:
+      autoencoder:
+        stats_path: metadata/latent_statistics/kinetics_600/ae_vjepa2_1_pe_shared_identity_256_dim64_multi_query_K16_k600.npz
+        frame_num: 16
+        input_size: 128
+        vjepa_input_size: 128
+        bottleneck_token_num: 256
+        bottleneck_dim: 64
+        vjepa_model_name: vjepa2_1_vit_large_384
+        vjepa_freeze: true
+        encoder_hidden_size: 768
+        encoder_depth: 12
+        encoder_num_heads: 12
+        decoder_hidden_size: 768
+        decoder_depth: 12
+        decoder_num_heads: 12
+        kmeans_iters: 20
+        concatenate_dim: null
+        pe_dim: 64
+        pe_mode: framewise_bilinear
+        queries_per_cluster: 16
+        identity_dim: 32
+      discriminator:
+        input_spatial_size: 128
+        frame_num: 16
+        name: dinov2_gan
+        dino_model_name: dinov2_vits14
+        dino_freeze: true
+
+  num_tokens: 256
+  num_classes: null
+  kmeans_deterministic: false
+  ema: false
+
+  # Frame prediction
+  frame_prediction: true
+  num_cond_frames: 5
+  cond_deterministic: true

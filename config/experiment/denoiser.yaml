@@ -1,0 +1,51 @@
+# @package _global_
+
+defaults:
+  - /model_wrapper/optimizer: denoiser
+
+name: denoiser
+
+modalities:
+  - video
+
+data_wrapper:
+  data_loader:
+    # Avoid having to spin up new processes to print out visualizations.
+    train:
+      num_workers: 16
+      persistent_workers: true
+      batch_size: 1
+      # seed: 1234
+    val:
+      num_workers: 16
+      persistent_workers: true
+      batch_size: 1
+      # seed: 2345
+    test:
+      num_workers: 16
+      persistent_workers: false
+      batch_size: 1
+      # seed: 3456
+
+  validations:
+    sampling:
+      name: sampling
+      num_samples: 1
+      visualizers:
+        video:
+          name: video
+model_wrapper:
+  flow:
+    name: rectified
+  time_sampler:
+    name: shared
+    scalar_time_sampler:
+      name: logit_normal
+      mean: 0.0
+      std: 1.0
+  loss:
+    mu:
+      name: mse
+  denoiser_parameterization: ut
+  parameterization: ut
+  ema: false
