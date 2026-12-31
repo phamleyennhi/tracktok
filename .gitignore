@@ -1,0 +1,49 @@
+# Model weights and checkpoint directories, including symlinks
+checkpoints
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+
+# Local experiment outputs and cluster logs
+outputs
+job_outputs/
+jobs/
+wandb/
+lightning_logs/
+.hydra/
+multirun/
+*.log
+slurm-*.out
+slurm-*.err
+events.out.tfevents.*
+
+# Only the released split lists and their upstream license belong in Git.
+/data/*
+!/data/metadata/
+/data/metadata/*
+!/data/metadata/LICENSE
+!/data/metadata/k600_train.csv
+!/data/metadata/k600_val.csv
+!/data/metadata/ucf101_train.csv
+!/data/metadata/ucf101_val.csv
+
+# Local environments and caches
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+.cache/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
