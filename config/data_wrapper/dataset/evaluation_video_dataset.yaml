@@ -1,0 +1,12 @@
+name: evaluation_video_dataset
+root: data/
+modalities:
+  - video
+num_frames: 16
+crop_size: 128
+output_format: "TCHW"
+eval_clip_sampling: seeded_random
+eval_seed: 123
+datasets:
+  - kinetics-dataset/k600
+  - ucf101-dataset

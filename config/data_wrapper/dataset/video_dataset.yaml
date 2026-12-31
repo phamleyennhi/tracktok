@@ -1,0 +1,19 @@
+name: video_dataset
+root: data/
+modalities:
+  - video
+num_frames: 16
+frame_rate_type: native
+eval_clip_sampling: middle
+eval_seed: 0
+cls_vid_num: "-1_-1"
+cache_videos: False
+crop_size: 128
+scale: 1.0
+aspect_ratio: 1.0
+rand_flip: "yes"
+rand_augment: "no"
+output_format: "TCHW"
+datasets:
+  - kinetics-dataset/k600
+  - ucf101-dataset

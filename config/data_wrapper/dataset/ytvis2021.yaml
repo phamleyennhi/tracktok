@@ -1,0 +1,18 @@
+name: ytvis2021
+root: data/YTVIS2021
+instances_subpath: train/instances.json
+frames_subdir: train/JPEGImages
+modalities:
+  - video
+# slotcontrast split: last 210 videos (instances.json order) -> validation, rest -> train
+num_val_videos: 210
+num_frames: 64
+frame_rate_type: native
+eval_clip_sampling: middle
+eval_seed: 0
+crop_size: 518 # match the paper's 518x518 model input (original frames are 1280x720)
+scale: 1.0
+aspect_ratio: 1.0
+rand_flip: "yes"
+rand_augment: "no"
+output_format: "TCHW"
